@@ -1,5 +1,6 @@
 from django.shortcuts import render
 from django.views.generic import DetailView, TemplateView
+from datetime import date
 
 from .models import Route, Train, Station, MaintenanceHistory, TripSchedule, Ticket, RouteType, LocalRoute, InterTownRoute, TripItinerary
 
@@ -105,5 +106,28 @@ class TicketDetailView(DetailView):
             context["records"] = MaintenanceHistory.objects.all()
             return context
 
+def buy_ticket(request):
+    schedules = TripSchedule.objects.all()
+    user = None
+    if request.method == "POST":
+        selected_schedules_ids = request.POST.getlist("schedules")
+        if request.user.is_authenticated:
+            user = request.user.profile
+        # to work, needs the id to auto increment and not be an integer field
+        # also needs passenger to be connected to user (like account) to properly work
+        ticket = Ticket.objects.create(
+            passenger=user,
+            purchase_date=date.today()
+        )
+        selected_schedules = TripSchedule.objects.filter(id__in=selected_schedules_ids)
+        total_cost = 0
+        for sched in selected_schedules:
+            TripItinerary.objects.create(
+                ticket=ticket,
+                trip_schedule=sched,
+                historical_cost=sched.route.cost
+            )
+            total_cost += sched.route.cost
+        ticket.objects.filter(id=ticket.id).update(historical_cost=total_cost)
 
-
+    return render(request, 'core/ticket_form.html', {"schedules": schedules})

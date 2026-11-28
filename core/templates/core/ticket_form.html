@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+
+    <h3>Select Schedules</h3>
+    {% for sched in schedules %}
+    <div>
+        <input type="checkbox" name="schedules" value="{{ sched.id }}">
+        {{ sched }}
+        </label>
+    </div>
+    {% endfor %}
+
+    <button type="submit">Create Ticket</button>
+    </form>
+{% endblock %}

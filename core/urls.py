@@ -1,7 +1,7 @@
 from django.urls import path
 
 from . import views
-from .views import listRouteView, RouteDetailView, listTrainView, TrainDetailView, listScheduleView, ScheduleDetailView, listTicketView, TicketDetailView
+from .views import listRouteView, RouteDetailView, listTrainView, TrainDetailView, listScheduleView, ScheduleDetailView, listTicketView, TicketDetailView, buy_ticket
 
 
 
@@ -17,4 +17,5 @@ urlpatterns = [
     path("schedule/<int:id>", ScheduleDetailView.as_view(), name="schedule_detail"),
     path("ticket_list", listTicketView, name="ticket_list"),
     path("ticket/<int:id>", TicketDetailView.as_view(), name="ticket_detail"),
+    path("ticket_form", buy_ticket, name="ticket_form"),
 ]

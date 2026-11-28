@@ -18,6 +18,29 @@ def listTrainView(request):
 
 def listScheduleView(request):
     data = TripSchedule.objects.all()
+    fields = ["train_id", "date", "origin", "destination", "departure_time", "arrival_time", "duration", "cost"]
+    for i in range(len(fields)):
+        input = request.GET.get(fields[i])
+        if input:
+            match fields[i]:
+                case "train_id":
+                    data = TripSchedule.objects.filter(train__id=input)
+                case "date":
+                    data = TripSchedule.objects.filter(date=input)
+                case "origin":
+                    # needs to fix intertown routes first
+                    pass
+                case "destination":
+                    # needs to fix intertown routes first
+                    pass
+                case "departure_time":
+                    data = TripSchedule.objects.filter(departure_time=input)
+                case "arrival_time":
+                    data = TripSchedule.objects.filter(arrival_time=input)
+                case "duration":
+                    data = TripSchedule.objects.filter(route__travel_time=input)
+                case "cost":
+                    data = TripSchedule.objects.filter(route__cost=input)
     context = {"schedules" : data}
     return render(request, "core/schedule_list.html", context)
 

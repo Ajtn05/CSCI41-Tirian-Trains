@@ -13,27 +13,27 @@
         <input type="date" name="date" value="{{ request.GET.date }}">
         </div>
         <div>
-        <label for="train_id">Origin:</label>
+        <label for="origin">Origin:</label>
         <input type="text" name="origin" value="{{ request.GET.origin }}">
         </div>
         <div>
-        <label for="train_id">Destination:</label>
+        <label for="destination">Destination:</label>
         <input type="text" name="destination" value="{{ request.GET.destination }}">
         </div>
         <div>
-        <label for="train_id">Departure Time:</label>
+        <label for="departure_time">Departure Time:</label>
         <input type="time" name="departure_time" value="{{ request.GET.departure_time }}">
         </div>
         <div>
-        <label for="train_id">Arrival Time:</label>
+        <label for="arrival_time">Arrival Time:</label>
         <input type="time" name="arrival_time" value="{{ request.GET.arrival_time }}">
         </div>
         <div>
-        <label for="train_id">Duration (minutes):</label>
+        <label for="duration">Duration (minutes):</label>
         <input type="number" name="duration" min="0" value="{{ request.GET.duration }}">
         </div>
         <div>
-        <label for="train_id">Cost (Lion coins):</label>
+        <label for="cost">Cost (Lion coins):</label>
         <input type="number" name="cost" min="0" value="{{ request.GET.cost }}">
         </div>
         <button type="submit">Filter</button>
@@ -52,7 +52,6 @@
             <th scope="col">Cost</th>
             </tr>
         </thead>
-        {% if schedules %}
         <tbody>
             {% for sched in schedules %}
             <tr>
@@ -67,7 +66,6 @@
             </tr>
             {% endfor %}
         </tbody>
-        {% endif %}
     </table>
     {% if not schedules %}
         <p>No schedules matched your filters.</p>

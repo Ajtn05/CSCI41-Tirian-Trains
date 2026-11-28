@@ -47,6 +47,21 @@ def listScheduleView(request):
 
 def listTicketView(request):
     data = Ticket.objects.all()
+    fields = ["customer_id", "last_name", "given_name", "birth_date", "gender"]
+    for i in range(len(fields)):
+        input = request.GET.get(fields[i])
+        if input:
+            match fields[i]:
+                case "customer_id":
+                    data = Ticket.objects.filter(passenger__id=input)
+                case "last_name":
+                    data = Ticket.objects.filter(passenger__last_name__icontains=input)
+                case "given_name":
+                    data = Ticket.objects.filter(passenger__given_name__icontains=input)
+                case "birth_date":
+                    data = Ticket.objects.filter(passenger__birth_date=input)
+                case "gender":
+                    data = Ticket.objects.filter(passenger__gender=input)
     context = {"tickets" : data}
     return render(request, "core/ticket_list.html", context)
 

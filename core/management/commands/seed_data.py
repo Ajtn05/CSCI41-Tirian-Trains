@@ -101,15 +101,14 @@ class Command(BaseCommand):
             """
             origin = stations[origin_name]
             destination = stations[destination_name]
-            details = TravelDetails.objects.select_related("route").filter(
-                route__type=route_type,
-                origin=origin,
-                destination=destination,
+            route = Route.objects.filter(
+                type=route_type,
+                start_station=origin,
+                end_station=destination,
             ).first()
-            if details is None:
-                route = create(Route, type=route_type, travel_time=minutes, cost=fare)
-                details = create(TravelDetails, route=route, origin=origin, destination=destination)
-            return details
+            if route is None:
+                route = create(Route, type=route_type, travel_time=minutes, cost=fare, start_station=origin, end_station=destination)
+            return route
 
         local_links = [
             ("Beaver's Dam", "Allies' Enclave"),
@@ -119,11 +118,10 @@ class Command(BaseCommand):
         ]
         local_routes = []
         for origin, destination in local_links:
-            details = seed_route_details(origin, destination, RouteType.LOCAL, 5, 2)
+            route = seed_route_details(origin, destination, RouteType.LOCAL, 5, 2)
             local_route = seed(
                 LocalRoute,
-                route=details.route,
-                defaults={"start_station_id": details.origin_id, "end_station_id": details.destination_id},
+                route=route,
             )
             local_routes.append(local_route)
 
@@ -144,16 +142,16 @@ class Command(BaseCommand):
         ]
         inter_town_service = []
         for origin, destination, minutes, fare, model_code, departure in inter_town_links:
-            details = seed_route_details(origin, destination, RouteType.INTER_TOWN, minutes, fare)
-            route = seed(InterTownRoute, route=details.route)
-            for slot, station_id in enumerate((details.origin_id, details.destination_id)):
+            route = seed_route_details(origin, destination, RouteType.INTER_TOWN, minutes, fare)
+            intertown_route = seed(InterTownRoute, route=route)
+            for slot, station_id in enumerate((route.start_station_id, route.end_station_id)):
                 seed(
                     InterTownRouteStation,
-                    inter_town_route=route,
+                    inter_town_route=intertown_route,
                     station_slot=slot,
                     defaults={"station_id": station_id},
                 )
-            inter_town_service.append((route, model_code, departure))
+            inter_town_service.append((intertown_route, model_code, departure))
 
         # 3. Train assignments and maintenance
         def seed_train(series, train_type, model_code, assigned_route):

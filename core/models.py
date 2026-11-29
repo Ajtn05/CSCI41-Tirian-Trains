@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models import F, Q
+from django.contrib.auth.models import User
 
 from .validators import (
     A_MODEL_PATTERN,
@@ -47,6 +48,7 @@ class Condition(models.TextChoices):
 
 # 1. PASSENGER
 class Passenger(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True)
     id = models.AutoField(primary_key=True, db_column="passenger_id")
     last_name = models.CharField(max_length=50)
     given_name = models.CharField(max_length=50)
@@ -93,6 +95,17 @@ class Route(models.Model):
     cost = models.IntegerField(verbose_name="fare in Lion coins")
     type = models.CharField(max_length=20, choices=RouteType.choices)
 
+    start_station = models.ForeignKey(
+            Station,
+            on_delete=models.PROTECT,
+            related_name="routes_starting_here",
+        )
+    end_station = models.ForeignKey(
+        Station,
+        on_delete=models.PROTECT,
+        related_name="routes_ending_here",
+    )
+
     class Meta:
         db_table = "route"
         constraints = [
@@ -100,6 +113,10 @@ class Route(models.Model):
             models.CheckConstraint(condition=Q(travel_time__gt=0), name="route_positive_travel_time"),
             models.CheckConstraint(condition=Q(cost__gt=0), name="route_positive_cost"),
             models.CheckConstraint(condition=Q(type__in=RouteType.values), name="route_valid_type"),
+            models.CheckConstraint(
+                condition=~Q(start_station=F("end_station")),
+                name="route_distinct_stations",
+            ),
         ]
 
     def __str__(self):
@@ -162,25 +179,9 @@ class LocalRoute(models.Model):
         related_name="local_route",
         db_column="local_route_id",
     )
-    start_station = models.ForeignKey(
-        Station,
-        on_delete=models.PROTECT,
-        related_name="local_routes_starting_here",
-    )
-    end_station = models.ForeignKey(
-        Station,
-        on_delete=models.PROTECT,
-        related_name="local_routes_ending_here",
-    )
 
     class Meta:
-        db_table = "local_route"
-        constraints = [
-            models.CheckConstraint(
-                condition=~Q(start_station=F("end_station")),
-                name="local_route_distinct_stations",
-            ),
-        ]
+            db_table = "local_route"
 
     def __str__(self):
         return f"{self.start_station} to {self.end_station}"
@@ -194,6 +195,14 @@ class InterTownRoute(models.Model):
         on_delete=models.PROTECT,
         related_name="inter_town_route",
         db_column="inter_town_route_id",
+    )
+
+    connected_route = models.OneToOneField(
+        Route,
+        on_delete=models.CASCADE,
+        related_name="connected_route",
+        db_column="connected_route_id",
+        null=True
     )
 
     class Meta:

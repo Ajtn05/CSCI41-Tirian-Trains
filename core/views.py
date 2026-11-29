@@ -123,9 +123,7 @@ def buy_ticket(request):
     if request.method == "POST":
         selected_schedules_ids = request.POST.getlist("schedules")
         if request.user.is_authenticated:
-            user = request.user.profile
-        # to work, needs the id to auto increment and not be an integer field
-        # also needs passenger to be connected to user (like account) to properly work
+            user = request.user.passenger
         ticket = Ticket.objects.create(
             passenger=user,
             purchase_date=date.today()
@@ -139,6 +137,6 @@ def buy_ticket(request):
                 historical_cost=sched.route.cost
             )
             total_cost += sched.route.cost
-        ticket.objects.filter(id=ticket.id).update(historical_cost=total_cost)
+        Ticket.objects.filter(id=ticket.id).update(total_cost=total_cost)
 
     return render(request, 'core/ticket_form.html', {"schedules": schedules})

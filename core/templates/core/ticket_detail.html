@@ -21,6 +21,7 @@
         <thead>
             <tr>
             <th scope="col">Train #</th>
+            <th scope="col">Departure Date</th>
             <th scope="col">Origin</th>
             <th scope="col">Destination</th>
             <th scope="col">Departure</th>
@@ -33,8 +34,9 @@
             {% for sched in schedules %}
             <tr>
             <td> {{ sched.train.id }} </td> 
-            <td>to fix</td>
-            <td>to fix</td>
+            <td> {{ sched.date }} </td> 
+            <td> {{ sched.route.start_station }} </td>
+            <td> {{ sched.route.end_station }}</td>
             <td> {{ sched.departure_time|time:"H:i" }} </td>
             <td> {{ sched.arrival_time|time:"H:i" }} </td>
             <td> {{ sched.route.travel_time}} </td>

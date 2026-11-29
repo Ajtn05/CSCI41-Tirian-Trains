@@ -29,11 +29,9 @@ def listScheduleView(request):
                 case "date":
                     data = TripSchedule.objects.filter(date=input)
                 case "origin":
-                    # needs to fix intertown routes first
-                    pass
+                    data = TripSchedule.objects.filter(route__start_station__name__icontains=input)
                 case "destination":
-                    # needs to fix intertown routes first
-                    pass
+                    data = TripSchedule.objects.filter(route__end_station__name__icontains=input)
                 case "departure_time":
                     data = TripSchedule.objects.filter(departure_time=input)
                 case "arrival_time":
@@ -75,8 +73,6 @@ class RouteDetailView(TemplateView):
         context["routes"] = Route.objects.all()
         context["stations"] = Station.objects.all()
         return context
-
-
 
 class TrainDetailView(TemplateView):
     model = Train

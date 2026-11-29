@@ -29,7 +29,10 @@ python3 manage.py createsuperuser
 python3 manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/ and use **Sign in** with the account you created. Staff can inspect sample trains, routes, and trips under **Admin**. The seed command adds one local link, two connecting inter-town trips, train maintenance records, and a two-trip ticket totaling 26 Lion coins. Run it on a development database. Rerunning it reuses the sample records and their original dates.
+Open http://127.0.0.1:8000/ and use **Sign in** with the account you created. Staff can inspect sample trains, routes, and trips under **Admin**.
+
+## Seed Details
+Loads the 13 stations: four clockwise local links, and 11 inter-town links. Two trains run the local loop, and with sample-trip for every inter-town link. Every train has a maintenance record. There is a demo passenger from the project case. 
 
 ### PostgreSQL setup
 
@@ -47,7 +50,7 @@ Set `PGUSER`, `PGPASSWORD`, `PGHOST`, and `PGPORT` if your local connection requ
 ### Starting feature work
 
 - Add feature URLs in `core/urls.py` and views in `core/views.py`. App templates go in `core/templates/core/` and extend `base.html`. Use the named `login` URL for views that require sign-in.
-- The initial models map the current draft SQL. Supply an explicit ID when creating a railway record with its own integer primary key. The draft allows up to two numbered station slots per inter-town route and has one crew member and task text field per maintenance record.
+- Django generates standalone railway IDs, including during demo seeding. The draft allows up to two numbered station slots per inter-town route and has one crew member and task text field per maintenance record.
 - Run `python3 manage.py check` and `python3 manage.py makemigrations --check --dry-run` before merging.
 
 

@@ -1,5 +1,6 @@
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
+from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -28,100 +29,231 @@ from core.models import (
 
 
 class Command(BaseCommand):
-    help = "Load sample routes, trains, and a two-trip ticket into a development database."
+    help = "Load the demo railway network, maintenance records, and a two-trip ticket."
 
     @transaction.atomic
     def handle(self, *args, **options):
+        # prevent duplicate record insert
+        ContentType.objects.select_for_update().get(app_label="core", model="station")
+
         today = timezone.localdate()
         service_date = today + timedelta(days=1)
         new_records = 0
 
-        # Fixed IDs let later tables reference the sample rows directly.
-        def seed(model, *, defaults=None, **lookup):
+        def seed(model_class, *, defaults=None, **lookup):
+            """Find a matching row or insert one and count the insert.
+
+            @param model_class Django model class to query.
+            @param defaults Optional field values applied only during insertion.
+            @param lookup Keyword fields used to find a matching row.
+            @return The existing or newly inserted model instance.
+            """
+            record, created = model_class.objects.get_or_create(defaults=defaults, **lookup)
             nonlocal new_records
-            _, created = model.objects.get_or_create(defaults=defaults, **lookup)
             new_records += created
+            return record
 
-        # Stations and crew
-        stations = [
-            (9001, "Beaver's Dam"),
-            (9002, "Allies' Enclave"),
-            (9003, "Cauldron Pool"),
-            (9004, "Cherry Tree"),
+        def create(model_class, **fields):
+            """Insert one row and count it after the insert succeeds.
+
+            Use this after checking for a match or when adding a row for a new parent.
+
+            @param model_class Django model class to insert into.
+            @param fields Keyword field values for the new row.
+            @return The newly inserted model instance.
+            """
+            record = model_class.objects.create(**fields)
+            nonlocal new_records
+            new_records += 1
+            return record
+
+        # 1. Stations and crew
+        station_names = [
+            "Beaver's Dam",
+            "Allies' Enclave",
+            "The Wardrobe",
+            "The Lamp Post",
+            "Mr. Tumms",
+            "Aslan's Camp",
+            "Cauldron Pool",
+            "Father Christmas",
+            "Witch's Camp",
+            "The Stone Table",
+            "Dancing Lawn",
+            "Cherry Tree",
+            "Anvard",
         ]
-        for station_id, name in stations:
-            seed(Station, pk=station_id, name=name)
+        stations = {name: seed(Station, name=name) for name in station_names}
+    
+        # B. Ramoh cleaned 13 trains excellently
+        crew = seed(CrewInCharge, first_name_initial="B.", last_name="Ramoh")
 
-        seed(CrewInCharge, pk=9001, first_name_initial="B.", last_name="Ramoh")
+        # 2. Routes and station links
+        def seed_route_details(origin_name, destination_name, route_type, minutes, fare):
+            """Reuse a route by type and endpoints or insert it with its travel details.
 
-        # Routes and their endpoints
-        routes = [
-            (9001, RouteType.LOCAL, 5, 2),
-            (9002, RouteType.INTER_TOWN, 127, 6),
-            (9003, RouteType.INTER_TOWN, 390, 20),
+            @param origin_name - name of the seeded departure station.
+            @param destination_name - name of the seeded arrival station.
+            @param route_type - Local or inter-town value from RouteType.
+            @param minutes - Travel time for a new route, in minutes.
+            @param fare - Fare for a new route, in Lion coins.
+            @return - The TravelDetails instance linking the route to both stations.
+            """
+            origin = stations[origin_name]
+            destination = stations[destination_name]
+            details = TravelDetails.objects.select_related("route").filter(
+                route__type=route_type,
+                origin=origin,
+                destination=destination,
+            ).first()
+            if details is None:
+                route = create(Route, type=route_type, travel_time=minutes, cost=fare)
+                details = create(TravelDetails, route=route, origin=origin, destination=destination)
+            return details
+
+        local_links = [
+            ("Beaver's Dam", "Allies' Enclave"),
+            ("Allies' Enclave", "The Wardrobe"),
+            ("The Wardrobe", "The Lamp Post"),
+            ("The Lamp Post", "Beaver's Dam"),
         ]
-        for route_id, route_type, minutes, fare in routes:
-            seed(Route, pk=route_id, type=route_type, defaults={"travel_time": minutes, "cost": fare})
+        local_routes = []
+        for origin, destination in local_links:
+            details = seed_route_details(origin, destination, RouteType.LOCAL, 5, 2)
+            local_route = seed(
+                LocalRoute,
+                route=details.route,
+                defaults={"start_station_id": details.origin_id, "end_station_id": details.destination_id},
+            )
+            local_routes.append(local_route)
 
-        seed(LocalRoute, route_id=9001, start_station_id=9001, end_station_id=9002)
-        for route_id in (9002, 9003):
-            seed(InterTownRoute, route_id=route_id)
-
-        inter_town_stations = [
-            (9002, 0, 9002),
-            (9002, 1, 9003),
-            (9003, 0, 9003),
-            (9003, 1, 9004),
+        # One route per pair of stations, with a demo train and departure for each.
+        # (origin, destination, minutes, fare, train model code, departure time `time(h,m)`)
+        inter_town_links = [
+            ("Allies' Enclave", "Cauldron Pool", 127, 6, "A-9002", time(9, 41)),
+            ("Cauldron Pool", "Cherry Tree", 390, 20, "A-9003", time(12)),
+            ("Allies' Enclave", "Mr. Tumms", 45, 4, "A-9004", time(9)),
+            ("Allies' Enclave", "Aslan's Camp", 85, 6, "A-9005", time(10)),
+            ("Allies' Enclave", "Dancing Lawn", 95, 7, "A-9006", time(10, 30)),
+            ("Cauldron Pool", "Father Christmas", 70, 5, "A-9007", time(12, 30)),
+            ("Father Christmas", "Witch's Camp", 105, 8, "A-9008", time(13, 40)),
+            ("Father Christmas", "Cherry Tree", 110, 8, "A-9009", time(14)),
+            ("Witch's Camp", "The Stone Table", 80, 6, "A-9010", time(15, 30)),
+            ("The Stone Table", "Dancing Lawn", 55, 4, "A-9011", time(16)),
+            ("Dancing Lawn", "Anvard", 115, 9, "A-9012", time(17)),
         ]
-        for route_id, slot, station_id in inter_town_stations:
-            seed(InterTownRouteStation, inter_town_route_id=route_id, station_slot=slot, station_id=station_id)
+        inter_town_service = []
+        for origin, destination, minutes, fare, model_code, departure in inter_town_links:
+            details = seed_route_details(origin, destination, RouteType.INTER_TOWN, minutes, fare)
+            route = seed(InterTownRoute, route=details.route)
+            for slot, station_id in enumerate((details.origin_id, details.destination_id)):
+                seed(
+                    InterTownRouteStation,
+                    inter_town_route=route,
+                    station_slot=slot,
+                    defaults={"station_id": station_id},
+                )
+            inter_town_service.append((route, model_code, departure))
 
-        travel_details = [(9001, 9001, 9002), (9002, 9002, 9003), (9003, 9003, 9004)]
-        for route_id, origin_id, destination_id in travel_details:
-            seed(TravelDetails, route_id=route_id, origin_id=origin_id, destination_id=destination_id)
+        # 3. Train assignments and maintenance
+        def seed_train(series, train_type, model_code, assigned_route):
+            """Find or insert a train assignment and seed its cleaning record.
 
-        # Trains and maintenance
-        trains = [(9001, TrainType.S_SERIES), (9002, TrainType.A_SERIES), (9003, TrainType.A_SERIES)]
-        for train_id, train_type in trains:
-            seed(Train, pk=train_id, type=train_type, defaults={"max_speed": 120, "number_of_seats": 70})
+            @param series Django model class for the train series, ASeries or SSeries.
+            @param train_type Matching A-series or S-series value from TrainType.
+            @param model_code Train model code used to look up the assignment.
+            @param assigned_route InterTownRoute or LocalRoute instance for the assignment.
+            @return The Train instance linked to the assignment.
+            """
+            assignment = series.objects.select_related("train").filter(
+                model=model_code,
+                assigned_route=assigned_route,
+            ).first()
+            if assignment is None:
+                train = create(Train, type=train_type, max_speed=120, number_of_seats=70)
+                assignment = create(series, train=train, assigned_route=assigned_route, model=model_code)
 
-        seed(SSeries, train_id=9001, assigned_route_id=9001, defaults={"model": "S-393"})
-        seed(ASeries, train_id=9002, assigned_route_id=9002, defaults={"model": "A-9002"})
-        seed(ASeries, train_id=9003, assigned_route_id=9003, defaults={"model": "A-9003"})
-
-        for train_id, _ in trains:
             seed(
                 MaintenanceHistory,
-                pk=train_id,
-                train_id=train_id,
-                defaults={"crew_id": 9001, "date": today, "tasks": "Cleaning", "condition": Condition.EXCELLENT},
+                train=assignment.train,
+                crew=crew,
+                tasks="Cleaning",
+                defaults={"date": today, "condition": Condition.EXCELLENT},
             )
+            return assignment.train
 
-        # Scheduled trips
-        schedules = [
-            (9001, 9001, 9001, time(8, 15), time(8, 20)),
-            (9002, 9002, 9002, time(9, 41), time(11, 48)),
-            (9003, 9003, 9003, time(12), time(18, 30)),
+        # The S-series assignment points to the first segment of the loop.
+        local_service = [
+            ("S-393", time(8, 15)),
+            ("S-394", time(8, 45)),
         ]
-        for schedule_id, route_id, train_id, departure, arrival in schedules:
-            seed(
-                TripSchedule,
-                pk=schedule_id,
-                route_id=route_id,
-                train_id=train_id,
-                defaults={"date": service_date, "departure_time": departure, "arrival_time": arrival},
-            )
+        local_trains = [
+            (seed_train(SSeries, TrainType.S_SERIES, model_code, local_routes[0]), departure)
+            for model_code, departure in local_service
+        ]
 
-        # Passenger, ticket, and itinerary
-        seed(
+        # 4. Schedule each local loop clockwise and one trip per inter-town link.
+        first_train, first_departure = local_trains[0]
+        first_trip = TripSchedule.objects.filter(
+            train=first_train,
+            route=local_routes[0].route,
+            departure_time=first_departure,
+        ).order_by("date", "pk").first()
+        if first_trip is not None:
+            service_date = first_trip.date
+
+        def seed_trip(train, route, departure):
+            """Seed a scheduled trip and calculate when the next leg can start.
+
+            @param train Train instance assigned to the trip.
+            @param route Base Route instance that supplies the travel time.
+            @param departure Datetime containing the service date and departure time.
+            @return The TripSchedule instance and its calculated arrival datetime.
+            """
+            arrival = departure + timedelta(minutes=route.travel_time)
+            trip = seed(
+                TripSchedule,
+                train=train,
+                route=route,
+                date=departure.date(),
+                departure_time=departure.time(),
+                defaults={"arrival_time": arrival.time()},
+            )
+            return trip, arrival
+
+        for train, departure_time in local_trains:
+            departure = datetime.combine(service_date, departure_time)
+            for segment in local_routes:
+                _, departure = seed_trip(train, segment.route, departure)
+
+        inter_town_trips = {}
+        for route, model_code, departure_time in inter_town_service:
+            train = seed_train(ASeries, TrainType.A_SERIES, model_code, route)
+            trip, _ = seed_trip(train, route.route, datetime.combine(service_date, departure_time))
+            inter_town_trips[model_code] = trip
+
+        # 5. Keep one demo passenger and their ticket through Cauldron Pool.
+        # Adam K. Grove who has two itenerary legs (same lang as project case)
+        passenger = seed(
             Passenger,
-            pk=9001,
             given_name="Adam",
             last_name="Grove",
-            defaults={"middle_initial": "K.", "birth_date": date(1972, 6, 1), "gender": Gender.MALE},
+            middle_initial="K.",
+            birth_date=date(1972, 6, 1),
+            defaults={"gender": Gender.MALE},
         )
-        seed(Ticket, pk=9001, passenger_id=9001, defaults={"purchase_date": today, "total_cost": 26})
-        for schedule_id, fare in [(9002, 6), (9003, 20)]:
-            seed(TripItinerary, ticket_id=9001, trip_schedule_id=schedule_id, defaults={"historical_cost": fare})
+        first_leg = inter_town_trips["A-9002"]
+        second_leg = inter_town_trips["A-9003"]
+        ticket = passenger.tickets.filter(
+            itinerary__trip_schedule=first_leg,
+        ).filter(itinerary__trip_schedule=second_leg).first()
 
-        self.stdout.write(f"Added {new_records} demo records. Ticket 9001 covers two inter-town trips.")
+        if ticket is None:
+            ticket = create(Ticket, passenger=passenger, purchase_date=today, total_cost=26)
+            itinerary_legs = [(first_leg, 6), (second_leg, 20)]
+            for trip, fare in itinerary_legs:
+                create(TripItinerary, ticket=ticket, trip_schedule=trip, historical_cost=fare)
+
+
+        # debug terminal writeout
+        self.stdout.write(f"Added {new_records} demo records. Ticket {ticket.pk} covers two inter-town trips.")

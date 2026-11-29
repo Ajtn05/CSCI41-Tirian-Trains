@@ -47,7 +47,7 @@ class Condition(models.TextChoices):
 
 # 1. PASSENGER
 class Passenger(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="passenger_id")
+    id = models.AutoField(primary_key=True, db_column="passenger_id")
     last_name = models.CharField(max_length=50)
     given_name = models.CharField(max_length=50)
     middle_initial = models.CharField(max_length=2, validators=[initial_validator])
@@ -72,7 +72,7 @@ class Passenger(models.Model):
 
 # 2. STATION
 class Station(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="station_id")
+    id = models.AutoField(primary_key=True, db_column="station_id")
     name = models.CharField(max_length=100)
 
     class Meta:
@@ -88,7 +88,7 @@ class Station(models.Model):
 # 3. ROUTE
 # Discuss where to store the shared local fare so it can change over time.
 class Route(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="route_id")
+    id = models.AutoField(primary_key=True, db_column="route_id")
     travel_time = models.IntegerField(verbose_name="travel time in minutes")
     cost = models.IntegerField(verbose_name="fare in Lion coins")
     type = models.CharField(max_length=20, choices=RouteType.choices)
@@ -108,7 +108,7 @@ class Route(models.Model):
 
 # 4. TRAIN
 class Train(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="train_id")
+    id = models.AutoField(primary_key=True, db_column="train_id")
     max_speed = models.IntegerField()
     number_of_seats = models.PositiveIntegerField()
     number_of_toilets = models.PositiveIntegerField(default=0, db_default=0)
@@ -134,7 +134,7 @@ class Train(models.Model):
 
 # 5. CREW_IN_CHARGE
 class CrewInCharge(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="crew_id")
+    id = models.AutoField(primary_key=True, db_column="crew_id")
     first_name_initial = models.CharField(max_length=2, validators=[initial_validator])
     last_name = models.CharField(max_length=50)
 
@@ -240,7 +240,7 @@ class TravelDetails(models.Model):
 
 # 9. TICKET
 class Ticket(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="ticket_id")
+    id = models.AutoField(primary_key=True, db_column="ticket_id")
     purchase_date = models.DateField(validators=[validate_not_future])
     total_cost = models.PositiveIntegerField(default=0, db_default=0)
     passenger = models.ForeignKey(
@@ -262,7 +262,7 @@ class Ticket(models.Model):
 
 # 10. MAINTENANCE_HISTORY
 class MaintenanceHistory(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="maintenance_id")
+    id = models.AutoField(primary_key=True, db_column="maintenance_id")
     train = models.ForeignKey(
         Train,
         on_delete=models.PROTECT,
@@ -329,7 +329,7 @@ class InterTownRouteStation(models.Model):
 
 # 12. TRIP_SCHEDULE
 class TripSchedule(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="trip_schedule_id")
+    id = models.AutoField(primary_key=True, db_column="trip_schedule_id")
     date = models.DateField()
     departure_time = models.TimeField()
     arrival_time = models.TimeField()

@@ -32,7 +32,7 @@ python3 manage.py runserver
 Open http://127.0.0.1:8000/ and use **Sign in** with the account you created. Staff can inspect sample trains, routes, and trips under **Admin**.
 
 ## Seed Details
-Loads the 13 stations: four clockwise local links, and 11 inter-town links. Two trains run the local loop, and with sample-trip for every inter-town link. Every train has a maintenance record. There is a demo passenger from the project case. 
+Loads 13 stations, four clockwise local links, and 11 inter-town links with routes in both directions. Two trains run the local loop, and each inter-town link has a sample trip in one direction. Every train has a maintenance record. There is a demo passenger from the project case.
 
 ### PostgreSQL setup
 

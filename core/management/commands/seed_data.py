@@ -1,7 +1,7 @@
 from datetime import date, datetime, time, timedelta
 
 from django.contrib.contenttypes.models import ContentType
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -22,7 +22,6 @@ from core.models import (
     Ticket,
     Train,
     TrainType,
-    TravelDetails,
     TripItinerary,
     TripSchedule,
 )
@@ -89,16 +88,8 @@ class Command(BaseCommand):
         crew = seed(CrewInCharge, first_name_initial="B.", last_name="Ramoh")
 
         # 2. Routes and station links
-        def seed_route_details(origin_name, destination_name, route_type, minutes, fare):
-            """Reuse a route by type and endpoints or insert it with its travel details.
-
-            @param origin_name - name of the seeded departure station.
-            @param destination_name - name of the seeded arrival station.
-            @param route_type - Local or inter-town value from RouteType.
-            @param minutes - Travel time for a new route, in minutes.
-            @param fare - Fare for a new route, in Lion coins.
-            @return - The TravelDetails instance linking the route to both stations.
-            """
+        def seed_route(origin_name, destination_name, route_type, minutes, fare):
+            """Reuse a route by type and endpoints or insert a new route."""
             origin = stations[origin_name]
             destination = stations[destination_name]
             route = Route.objects.filter(
@@ -107,7 +98,14 @@ class Command(BaseCommand):
                 end_station=destination,
             ).first()
             if route is None:
-                route = create(Route, type=route_type, travel_time=minutes, cost=fare, start_station=origin, end_station=destination)
+                route = create(
+                    Route,
+                    type=route_type,
+                    travel_time=minutes,
+                    cost=fare,
+                    start_station=origin,
+                    end_station=destination,
+                )
             return route
 
         local_links = [
@@ -118,14 +116,14 @@ class Command(BaseCommand):
         ]
         local_routes = []
         for origin, destination in local_links:
-            route = seed_route_details(origin, destination, RouteType.LOCAL, 5, 2)
+            route = seed_route(origin, destination, RouteType.LOCAL, 5, 2)
             local_route = seed(
                 LocalRoute,
                 route=route,
             )
             local_routes.append(local_route)
 
-        # One route per pair of stations, with a demo train and departure for each.
+        # Two directions per pair of stations, with a demo departure in the listed direction.
         # (origin, destination, minutes, fare, train model code, departure time `time(h,m)`)
         inter_town_links = [
             ("Allies' Enclave", "Cauldron Pool", 127, 6, "A-9002", time(9, 41)),
@@ -140,18 +138,47 @@ class Command(BaseCommand):
             ("The Stone Table", "Dancing Lawn", 55, 4, "A-9011", time(16)),
             ("Dancing Lawn", "Anvard", 115, 9, "A-9012", time(17)),
         ]
-        inter_town_service = []
-        for origin, destination, minutes, fare, model_code, departure in inter_town_links:
-            route = seed_route_details(origin, destination, RouteType.INTER_TOWN, minutes, fare)
-            intertown_route = seed(InterTownRoute, route=route)
+
+        def seed_inter_town_route(route, reverse_route):
+            inter_town_route = seed(
+                InterTownRoute,
+                route=route,
+                defaults={"connected_route": reverse_route},
+            )
+            if inter_town_route.connected_route_id is None:
+                inter_town_route.connected_route = reverse_route
+                inter_town_route.save(update_fields=["connected_route"])
+            elif inter_town_route.connected_route_id != reverse_route.pk:
+                raise CommandError(
+                    f"Inter-town route {route.pk} is already linked to route "
+                    f"{inter_town_route.connected_route_id}."
+                )
             for slot, station_id in enumerate((route.start_station_id, route.end_station_id)):
                 seed(
                     InterTownRouteStation,
-                    inter_town_route=intertown_route,
+                    inter_town_route=inter_town_route,
                     station_slot=slot,
                     defaults={"station_id": station_id},
                 )
-            inter_town_service.append((intertown_route, model_code, departure))
+            return inter_town_route
+
+        inter_town_service = []
+        for origin, destination, minutes, fare, model_code, departure in inter_town_links:
+            route = seed_route(origin, destination, RouteType.INTER_TOWN, minutes, fare)
+            reverse_route = seed_route(
+                destination,
+                origin,
+                RouteType.INTER_TOWN,
+                route.travel_time,
+                route.cost,
+            )
+            if reverse_route.cost != route.cost or reverse_route.travel_time != route.travel_time:
+                raise CommandError(
+                    f"The routes between {origin} and {destination} must share a fare and travel time."
+                )
+            inter_town_route = seed_inter_town_route(route, reverse_route)
+            seed_inter_town_route(reverse_route, route)
+            inter_town_service.append((inter_town_route, model_code, departure))
 
         # 3. Train assignments and maintenance
         def seed_train(series, train_type, model_code, assigned_route):

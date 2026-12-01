@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Tirian Trains{% endblock %}</title>
+    <a href="{% url 'core:home' %}">Tirian Trains</a>
+</head>
+<body>
+
+
+    <h1>Route Detail</h1>
+
+    <h2>Routes </h2>
+    {% for route in routes %}
+    <strong> Route ID: </strong>{{ route.id }}<br> <strong> Travel Time: </strong>{{ route.travel_time }}<br> <strong> Cost: </strong>{{ route.cost }}<br> <strong> Route Type: </strong>{{ route.type }}  <br>
+    {% endfor %}
+    <h2>Station </h2>
+    {% for station in stations %}
+    <strong> Station ID: </strong>{{ station.id }}<br> <strong> Station Name: </strong>{{ station.name }} <br>
+    {% endfor %}
+</body>
+</html>

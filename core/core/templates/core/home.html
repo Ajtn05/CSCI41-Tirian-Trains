@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Tirian Trains</h1>
+    <a href="{% url 'core:route_list' %}">Route List</a><br>
+    <a href="{% url 'core:route_detail' %}">Route Detail</a><br>
+    <a href="{% url 'core:train_list' %}">Train List</a><br>
+    <a href="{% url 'core:train_detail' %}">Train Detail</a><br>
+{% endblock %}

@@ -77,26 +77,26 @@ def listTicketView(request):
     context = {"tickets" : data}
     return render(request, "core/ticket_list.html", context)
 
-class RouteDetailView(TemplateView):
+class RouteDetailView(DetailView):
     model = Route
     template_name = "core/route_detail.html"
-    context_object_name = "routes"
+    context_object_name = "route"
+    pk_url_kwarg = "id"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["routes"] = Route.objects.all()
-        context["stations"] = Station.objects.all()
         return context
 
-class TrainDetailView(TemplateView):
+class TrainDetailView(DetailView):
     model = Train
     template_name = "core/train_detail.html"
-    context_object_name = "trains"
+    context_object_name = "train"
+    pk_url_kwarg = "id"
 
     def get_context_data(self, **kwargs):
             context = super().get_context_data(**kwargs)
-            context["trains"] = Train.objects.all()
-            context["records"] = MaintenanceHistory.objects.all()
+            train = self.object
+            context["records"] = MaintenanceHistory.objects.filter(train=train)
             return context
 
 class ScheduleDetailView(DetailView):

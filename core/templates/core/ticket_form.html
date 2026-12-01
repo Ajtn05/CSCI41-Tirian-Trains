@@ -5,11 +5,12 @@
     {% csrf_token %}
     {{ form.as_p }}
 
-    <h3>Select Schedules</h3>
+    <h1>Ticket Form</h1>
+    <h2>Select Schedules:</h2>
     {% for sched in schedules %}
     <div>
         <input type="checkbox" name="schedules" value="{{ sched.id }}">
-        {{ sched }}
+        {{ sched.route.start_station}} to {{ sched.route.end_station}} ({{ sched }})
         </label>
     </div>
     {% endfor %}

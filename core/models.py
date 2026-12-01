@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models import F, Q
+from django.contrib.auth.models import User
 
 from .validators import (
     A_MODEL_PATTERN,
@@ -47,7 +48,8 @@ class Condition(models.TextChoices):
 
 # 1. PASSENGER
 class Passenger(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="passenger_id")
+    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True)
+    id = models.AutoField(primary_key=True, db_column="passenger_id")
     last_name = models.CharField(max_length=50)
     given_name = models.CharField(max_length=50)
     middle_initial = models.CharField(max_length=2, validators=[initial_validator])
@@ -72,7 +74,7 @@ class Passenger(models.Model):
 
 # 2. STATION
 class Station(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="station_id")
+    id = models.AutoField(primary_key=True, db_column="station_id")
     name = models.CharField(max_length=100)
 
     class Meta:
@@ -88,10 +90,21 @@ class Station(models.Model):
 # 3. ROUTE
 # Discuss where to store the shared local fare so it can change over time.
 class Route(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="route_id")
+    id = models.AutoField(primary_key=True, db_column="route_id")
     travel_time = models.IntegerField(verbose_name="travel time in minutes")
     cost = models.IntegerField(verbose_name="fare in Lion coins")
     type = models.CharField(max_length=20, choices=RouteType.choices)
+
+    start_station = models.ForeignKey(
+            Station,
+            on_delete=models.PROTECT,
+            related_name="routes_starting_here",
+        )
+    end_station = models.ForeignKey(
+        Station,
+        on_delete=models.PROTECT,
+        related_name="routes_ending_here",
+    )
 
     class Meta:
         db_table = "route"
@@ -100,6 +113,10 @@ class Route(models.Model):
             models.CheckConstraint(condition=Q(travel_time__gt=0), name="route_positive_travel_time"),
             models.CheckConstraint(condition=Q(cost__gt=0), name="route_positive_cost"),
             models.CheckConstraint(condition=Q(type__in=RouteType.values), name="route_valid_type"),
+            models.CheckConstraint(
+                condition=~Q(start_station=F("end_station")),
+                name="route_distinct_stations",
+            ),
         ]
 
     def __str__(self):
@@ -108,7 +125,7 @@ class Route(models.Model):
 
 # 4. TRAIN
 class Train(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="train_id")
+    id = models.AutoField(primary_key=True, db_column="train_id")
     max_speed = models.IntegerField()
     number_of_seats = models.PositiveIntegerField()
     number_of_toilets = models.PositiveIntegerField(default=0, db_default=0)
@@ -134,7 +151,7 @@ class Train(models.Model):
 
 # 5. CREW_IN_CHARGE
 class CrewInCharge(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="crew_id")
+    id = models.AutoField(primary_key=True, db_column="crew_id")
     first_name_initial = models.CharField(max_length=2, validators=[initial_validator])
     last_name = models.CharField(max_length=50)
 
@@ -162,25 +179,9 @@ class LocalRoute(models.Model):
         related_name="local_route",
         db_column="local_route_id",
     )
-    start_station = models.ForeignKey(
-        Station,
-        on_delete=models.PROTECT,
-        related_name="local_routes_starting_here",
-    )
-    end_station = models.ForeignKey(
-        Station,
-        on_delete=models.PROTECT,
-        related_name="local_routes_ending_here",
-    )
 
     class Meta:
-        db_table = "local_route"
-        constraints = [
-            models.CheckConstraint(
-                condition=~Q(start_station=F("end_station")),
-                name="local_route_distinct_stations",
-            ),
-        ]
+            db_table = "local_route"
 
     def __str__(self):
         return f"{self.start_station} to {self.end_station}"
@@ -194,6 +195,14 @@ class InterTownRoute(models.Model):
         on_delete=models.PROTECT,
         related_name="inter_town_route",
         db_column="inter_town_route_id",
+    )
+
+    connected_route = models.OneToOneField(
+        Route,
+        on_delete=models.CASCADE,
+        related_name="connected_route",
+        db_column="connected_route_id",
+        null=True
     )
 
     class Meta:
@@ -240,7 +249,7 @@ class TravelDetails(models.Model):
 
 # 9. TICKET
 class Ticket(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="ticket_id")
+    id = models.AutoField(primary_key=True, db_column="ticket_id")
     purchase_date = models.DateField(validators=[validate_not_future])
     total_cost = models.PositiveIntegerField(default=0, db_default=0)
     passenger = models.ForeignKey(
@@ -262,7 +271,7 @@ class Ticket(models.Model):
 
 # 10. MAINTENANCE_HISTORY
 class MaintenanceHistory(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="maintenance_id")
+    id = models.AutoField(primary_key=True, db_column="maintenance_id")
     train = models.ForeignKey(
         Train,
         on_delete=models.PROTECT,
@@ -329,7 +338,7 @@ class InterTownRouteStation(models.Model):
 
 # 12. TRIP_SCHEDULE
 class TripSchedule(models.Model):
-    id = models.IntegerField(primary_key=True, db_column="trip_schedule_id")
+    id = models.AutoField(primary_key=True, db_column="trip_schedule_id")
     date = models.DateField()
     departure_time = models.TimeField()
     arrival_time = models.TimeField()

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Ticket Lists</h1>
+    <p>Filter by:</p>
+    <form method="get">
+        <div>
+        <label for="customer_id">Customer #:</label>
+        <input type="number" name="customer_id" min="1" value="{{ request.GET.customer_id }}">
+        </div>
+        <div>
+        <label for="last_name">Last Name:</label>
+        <input type="text" name="last_name" value="{{ request.GET.last_name }}">
+        </div>
+        <div>
+        <label for="given_name">Given Name:</label>
+        <input type="text" name="given_name" value="{{ request.GET.given_name }}">
+        </div>
+        <div>
+        <label for="birth_date">Birth Date:</label>
+        <input type="date" name="birth_date" value="{{ request.GET.birth_date }}">
+        </div>
+        <div>
+        <label for="gender">Gender:</label>
+        <input type="text" name="gender" value="{{ request.GET.gender }}">
+        </div>
+        <button type="submit">Filter</button>
+        <a href="{{ schedules.get_absolute_url }}/ticket_list">Reset</a>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+            <th scope="col">Ticket #</th>
+            <th scope="col">Purchase Date</th>
+            <th scope="col">Customer #</th>
+            <th scope="col">Customer Name</th>
+            <th scope="col">Cost (Lion Coins)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ticket in tickets %}
+            <tr>
+            <td> {{ ticket.id }} </td> 
+            <td> {{ ticket.purchase_date }} </td>
+            <td> {{ ticket.passenger.id }} </td>
+            <td> {{ ticket.passenger.last_name }}, {{ ticket.passenger.given_name }} {{ ticket.passenger.middle_initial|upper }}.</td>
+            <td> {{ ticket.total_cost }}</td>
+            <td> <a href="{{ ticket.get_absolute_url }}/ticket/{{ ticket.id }}"> More details </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if not tickets %}
+        <p>No tickets matched your filters.</p>
+    {% endif %}
+{% endblock %}

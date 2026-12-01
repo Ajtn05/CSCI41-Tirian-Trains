@@ -1,20 +1,14 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Tirian Trains{% endblock %}</title>
-</head>
-<body>
+{% extends "base.html" %}
 
-
+{% block content %}
     <h1>Train List</h1>
 
     <h2>Trains </h2>
     {% for train in trains %}
-    {{ train.id }} {{ train.max_speed }} {{ train.number_of_seats }} {{ train.number_of_toilets }}
-    {{ train.reclining_seats }} {{ train.folding_tables }} {{ train.disability_access }} {{ train.luggage_storage }}
-    {{ train.vending_machines }} {{ train.food_service }} {{ train.type}} <br>
+    <strong>Train ID: </strong>{{ train.id }} <br> <strong>Max Speed: </strong> {{ train.max_speed }} <br> <strong>Number of Seats: </strong> {{ train.number_of_seats }} <br> <strong>Number of Toilets: </strong> {{ train.number_of_toilets }} <br>
+    <strong>Reclining Seats: </strong>{{ train.reclining_seats }} <br> <strong>Folding Tables: </strong>{{ train.folding_tables }}<br> <strong>Disability Access: </strong>{{ train.disability_access }} <br> <strong>Luggage Storage: </strong>{{ train.luggage_storage }}<br>
+    <strong>Vending Machines: </strong>{{ train.vending_machines }}<br> <strong>Food Service: </strong>{{ train.food_service }}<br> <strong>Train Type: </strong>{{ train.type}} <br>
+    <a href="/train/{{train.id}}">Link</a>
+    <hr>
     {% endfor %}
-</body>
-</html>
+{% endblock %}

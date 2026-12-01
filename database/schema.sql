@@ -21,7 +21,11 @@ CREATE TABLE Route(
     Route_ID INT NOT NULL PRIMARY KEY, 
     Travel_Time INT NOT NULL, 
     Cost INT NOT NULL, 
-    Type VARCHAR(20) NOT NULL, 
+    Start_Station_ID INT NOT NULL, 
+    End_Station_ID INT NOT NULL,
+    Type VARCHAR(20) NOT NULL,
+    FOREIGN KEY (Start_Station_ID) REFERENCES Station(Station_ID), 
+    FOREIGN KEY (End_Station_ID) REFERENCES Station(Station_ID),  
     CHECK (Route_ID > 0), 
     CHECK (Travel_Time > 0), 
     CHECK (Cost > 0), 
@@ -57,17 +61,15 @@ CREATE TABLE Crew_In_Charge(
 
 CREATE TABLE Local_Route(
     Local_Route_ID INT NOT NULL PRIMARY KEY, 
-    Start_Station_ID INT NOT NULL, 
-    End_Station_ID INT NOT NULL, 
-    FOREIGN KEY (Local_Route_ID) REFERENCES Route(Route_ID), 
-    FOREIGN KEY (Start_Station_ID) REFERENCES Station(Station_ID), 
-    FOREIGN KEY (End_Station_ID) REFERENCES Station(Station_ID), 
-    CHECK (Start_Station_ID != End_Station_ID)
+    FOREIGN KEY (Local_Route_ID) REFERENCES Route(Route_ID)
 );
 
 CREATE TABLE Inter_Town_Route(
     Inter_Town_Route_ID INT NOT NULL PRIMARY KEY, 
-    FOREIGN KEY (Inter_Town_Route_ID) REFERENCES Route(Route_ID)
+    Connected_Route_ID INT NOT NULL, 
+    FOREIGN KEY (Inter_Town_Route_ID) REFERENCES Route(Route_ID),
+    FOREIGN KEY (Connected_Route_ID) REFERENCES Route(Route_ID),
+    CHECK (Inter_Town_Route_ID != Connected_Route_ID)
 );
 
 CREATE TABLE Travel_Details(

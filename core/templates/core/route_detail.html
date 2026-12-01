@@ -1,22 +1,11 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Tirian Trains{% endblock %}</title>
-</head>
-<body>
+{% extends "base.html" %}
 
+{% block content %}
+    <h1>Route Details</h1>
 
-    <h1>Route List</h1>
-
-    <h2>Routes </h2>
-    {% for route in routes %}
-    {{ route.id }} {{ route.travel_time }} {{ route.cost }} {{ route.type }}  <br>
-    {% endfor %}
-    <h2>Station </h2>
-    {% for station in stations %}
-    {{ station.id }} {{ station.name }} <br>
-    {% endfor %}
-</body>
-</html>
+    <h2>Route </h2>
+    <strong> Route ID: </strong>{{ route.id }}<br> <strong> Travel Time: </strong>{{ route.travel_time }} minutes<br> <strong> Cost: </strong>{{ route.cost }} Lion Coins<br> <strong> Route Type: </strong>{{ route.type }}  <br>
+    <h2>Stations </h2>
+    <strong> Station ID: </strong>{{ route.start_station.id }}<br> <strong> Station Name: </strong>{{ route.start_station.name }} <br><br>
+    <strong> Station ID: </strong>{{ route.end_station.id }}<br> <strong> Station Name: </strong>{{ route.end_station.name }} <br>
+{% endblock %}

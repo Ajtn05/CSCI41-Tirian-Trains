@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Trip Schedules</h1>
+    <p>Filter by:</p>
+    <form method="get">
+        <div>
+        <label for="train_id">Train #:</label>
+        <input type="number" name="train_id" min="1" value="{{ request.GET.train_id }}">
+        </div>
+        <div>
+        <label for="date">Date:</label>
+        <input type="date" name="date" value="{{ request.GET.date }}">
+        </div>
+        <div>
+        <label for="origin">Origin:</label>
+        <input type="text" name="origin" value="{{ request.GET.origin }}">
+        </div>
+        <div>
+        <label for="destination">Destination:</label>
+        <input type="text" name="destination" value="{{ request.GET.destination }}">
+        </div>
+        <div>
+        <label for="departure_time">Departure Time:</label>
+        <input type="time" name="departure_time" value="{{ request.GET.departure_time }}">
+        </div>
+        <div>
+        <label for="arrival_time">Arrival Time:</label>
+        <input type="time" name="arrival_time" value="{{ request.GET.arrival_time }}">
+        </div>
+        <div>
+        <label for="duration">Duration (minutes):</label>
+        <input type="number" name="duration" min="0" value="{{ request.GET.duration }}">
+        </div>
+        <div>
+        <label for="cost">Cost (Lion coins):</label>
+        <input type="number" name="cost" min="0" value="{{ request.GET.cost }}">
+        </div>
+        <button type="submit">Filter</button>
+        <a href="{{ schedules.get_absolute_url }}/schedule_list">Reset</a>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+            <th scope="col">Train #</th>
+            <th scope="col">Departure Date</th>
+            <th scope="col">Origin</th>
+            <th scope="col">Destination</th>
+            <th scope="col">Departure Time</th>
+            <th scope="col">Arrival Time</th>
+            <th scope="col">Duration (mins)</th>
+            <th scope="col">Cost (Lion Coins)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sched in schedules %}
+            <tr>
+            <td> {{ sched.train.id }} </td> 
+            <td> {{ sched.date }} </td> 
+            <td> {{ sched.route.start_station }} </td>
+            <td> {{ sched.route.end_station }}</td>
+            <td> {{ sched.departure_time|time:"H:i" }} </td>
+            <td> {{ sched.arrival_time|time:"H:i" }} </td>
+            <td> {{ sched.route.travel_time}} </td>
+            <td> {{ sched.route.cost }} </td>
+            <td> <a href="{{ sched.get_absolute_url }}/schedule/{{ sched.id}}"> More details </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if not schedules %}
+        <p>No schedules matched your filters.</p>
+    {% endif %}
+{% endblock %}

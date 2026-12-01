@@ -35,7 +35,7 @@
             <th scope="col">Purchase Date</th>
             <th scope="col">Customer #</th>
             <th scope="col">Customer Name</th>
-            <th scope="col">Cost</th>
+            <th scope="col">Cost (Lion Coins)</th>
             </tr>
         </thead>
         <tbody>
@@ -45,7 +45,7 @@
             <td> {{ ticket.purchase_date }} </td>
             <td> {{ ticket.passenger.id }} </td>
             <td> {{ ticket.passenger.last_name }}, {{ ticket.passenger.given_name }} {{ ticket.passenger.middle_initial|upper }}.</td>
-            <td> {{ ticket.total_cost }} </td>
+            <td> {{ ticket.total_cost }}</td>
             <td> <a href="{{ ticket.get_absolute_url }}/ticket/{{ ticket.id }}"> More details </td>
             </tr>
             {% endfor %}
